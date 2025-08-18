@@ -14,7 +14,7 @@
     "lint": "eslint . --ext .js,.ts --max-warnings 0",
     "lint:fix": "eslint . --ext .js,.ts --fix",
     "docs:generate": "swagger-jsdoc -d swaggerDef.js routes/*.js -o docs/api.json && swagger-ui-dist-cli -f docs/api.json -d docs/api",
-    "docs:serve": "npx serve docs/api"
+    "docs:serve": "npx serve docs/api",
     "migrate": "node -e \"require('./config/database.js').runMigrations()\""
   },
   "dependencies": {
