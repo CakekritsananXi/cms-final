@@ -59,7 +59,12 @@ app.use(smartCompression);
 // Security middleware
 app.use(helmet());
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+  origin: [
+    process.env.FRONTEND_URL || 'http://localhost:3000',
+    'http://0.0.0.0:3000',
+    'https://*.replit.dev',
+    'https://*.replit.co'
+  ],
   credentials: true
 }));
 
@@ -182,8 +187,8 @@ const shouldStartServer = setupCluster(app, PORT);
 if (shouldStartServer) {
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 Server running on port ${PORT}`);
-    console.log(`📚 Health check: http://localhost:${PORT}/health`);
-    console.log(`📖 API info: http://localhost:${PORT}/api`);
+    console.log(`📚 Health check: http://0.0.0.0:${PORT}/health`);
+    console.log(`📖 API info: http://0.0.0.0:${PORT}/api`);
     console.log(`🔌 WebSocket server ready for real-time features`);
     console.log(`📊 Performance monitoring enabled`);
   });
