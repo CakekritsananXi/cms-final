@@ -17,6 +17,10 @@ const {
   gracefulShutdown 
 } = require('./middleware/optimization');
 
+// Import security and compliance middleware
+const { gdprMiddleware } = require('./middleware/gdpr');
+const { encryptionMiddleware } = require('./middleware/encryption');
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
@@ -86,10 +90,6 @@ const limiter = rateLimit({
 });
 app.use(limiter);
 
-// Import security and compliance middleware
-const { gdprMiddleware } = require('./middleware/gdpr');
-const { encryptionMiddleware } = require('./middleware/encryption');
-
 // Import routes
 const authRoutes = require('./routes/auth.js');
 const contentRoutes = require('./routes/content.js');
@@ -104,6 +104,7 @@ const taskRoutes = require('./routes/tasks.js');
 const goalRoutes = require('./routes/goals.js');
 const notificationRoutes = require('./routes/notifications.js');
 const gdprRoutes = require('./routes/gdpr.js');
+const integrationsRoutes = require('./routes/integrations');
 
 // Routes with caching
 app.use('/api/auth', authRoutes);
@@ -119,14 +120,13 @@ app.use('/api/tasks', taskRoutes);
 app.use('/api/goals', goalRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/gdpr', gdprRoutes);
-const integrationsRoutes = require('./routes/integrations');
 app.use('/api/integrations', integrationsRoutes);
 
 // Health check endpoint with performance metrics
 app.get('/health', (req, res) => {
   const memUsage = process.memoryUsage();
   const uptime = process.uptime();
-  
+
   res.json({
     status: 'OK',
     timestamp: new Date().toISOString(),
