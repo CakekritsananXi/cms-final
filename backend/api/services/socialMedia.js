@@ -1,4 +1,3 @@
-
 // Social Media Platform Integration Service
 
 class SocialMediaService {
@@ -15,7 +14,7 @@ class SocialMediaService {
   // Post content to multiple platforms
   async publishContent(content, platforms) {
     const results = [];
-    
+
     for (const platform of platforms) {
       try {
         const result = await this.platforms[platform].publish(content);
@@ -33,14 +32,14 @@ class SocialMediaService {
         });
       }
     }
-    
+
     return results;
   }
 
   // Schedule content for future posting
   async scheduleContent(content, platforms, scheduledDate) {
     const results = [];
-    
+
     for (const platform of platforms) {
       try {
         const result = await this.platforms[platform].schedule(content, scheduledDate);
@@ -57,14 +56,14 @@ class SocialMediaService {
         });
       }
     }
-    
+
     return results;
   }
 
   // Get analytics from all platforms
   async getAnalytics(startDate, endDate) {
     const analytics = {};
-    
+
     for (const [platform, api] of Object.entries(this.platforms)) {
       try {
         analytics[platform] = await api.getAnalytics(startDate, endDate);
@@ -72,7 +71,7 @@ class SocialMediaService {
         analytics[platform] = { error: error.message };
       }
     }
-    
+
     return analytics;
   }
 }

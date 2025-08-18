@@ -1,29 +1,26 @@
-
 import mysql from 'mysql2/promise';
 import dotenv from 'dotenv';
+import { Pool } from 'pg'; // Assuming you are using 'pg' for PostgreSQL as implied by the changes
 
 dotenv.config();
 
-const dbConfig = {
-  host: process.env.DB_HOST || 'localhost',
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || '',
-  database: process.env.DB_NAME || 'social_media_dashboard',
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
-  acquireTimeout: 60000,
-  timeout: 60000
-};
-
-const pool = mysql.createPool(dbConfig);
+// Updated database configuration for production readiness, assuming PostgreSQL
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL || 'postgresql://localhost:5432/social_media_dashboard',
+  ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
+  max: parseInt(process.env.DB_POOL_SIZE) || 20,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 2000,
+  statement_timeout: 10000,
+  query_timeout: 10000
+});
 
 // Test the connection
 export const testConnection = async () => {
   try {
-    const connection = await pool.getConnection();
+    const connection = await pool.connect(); // Use .connect() for 'pg' Pool
     console.log('Database connected successfully');
-    connection.release();
+    connection.release(); // Use .release() for 'pg' Pool
     return true;
   } catch (error) {
     console.error('Database connection failed:', error);

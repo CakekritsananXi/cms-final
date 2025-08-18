@@ -21,7 +21,25 @@ export const authenticateToken = (req, res, next) => {
       });
     }
 
-    req.user = user;
+    // Verify JWT token
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback-secret');
+
+    // Check if token is about to expire (within 1 hour)
+    const tokenExp = decoded.exp * 1000;
+    const oneHour = 60 * 60 * 1000;
+
+    if (tokenExp - Date.now() < oneHour) {
+      // Issue a new token
+      const newToken = jwt.sign(
+        { userId: decoded.userId, email: decoded.email },
+        process.env.JWT_SECRET || 'fallback-secret',
+        { expiresIn: '24h' }
+      );
+
+      res.setHeader('X-New-Token', newToken);
+    }
+
+    req.user = decoded;
     next();
   });
 };
