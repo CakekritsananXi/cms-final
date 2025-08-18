@@ -1,0 +1,18 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+echo "🔍 Running pre-commit checks..."
+
+# Run lint-staged
+npx lint-staged
+
+# Run type checking
+echo "📝 Type checking frontend..."
+cd frontend && npm run type-check
+cd ..
+
+# Run quick tests
+echo "🧪 Running quick tests..."
+npm run test -- --run --reporter=basic
+
+echo "✅ Pre-commit checks passed!"

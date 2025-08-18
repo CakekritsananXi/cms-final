@@ -1,0 +1,82 @@
+site_name: Social Media Dashboard Documentation
+site_description: Comprehensive documentation for the Social Media Management Dashboard
+site_author: Social Media Dashboard Team
+site_url: https://your-org.github.io/social-media-dashboard
+
+repo_name: social-media-dashboard
+repo_url: https://github.com/your-org/social-media-dashboard
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - search.highlight
+    - search.share
+    - content.code.annotate
+
+plugins:
+  - search
+  - mermaid2
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:mermaid2.fence_mermaid
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - attr_list
+  - md_in_html
+
+nav:
+  - Home: index.md
+  - Getting Started:
+    - Installation: getting-started/installation.md
+    - Configuration: getting-started/configuration.md
+    - Development Setup: getting-started/development.md
+  - Architecture:
+    - Overview: architecture/overview.md
+    - Frontend: architecture/frontend.md
+    - Backend: architecture/backend.md
+    - Database: architecture/database.md
+  - API Reference:
+    - Authentication: api/authentication.md
+    - Content Management: api/content.md
+    - Analytics: api/analytics.md
+    - Collaboration: api/collaboration.md
+  - Deployment:
+    - Docker: deployment/docker.md
+    - Kubernetes: deployment/kubernetes.md
+    - Environment Variables: deployment/environment.md
+  - Testing:
+    - Unit Testing: testing/unit.md
+    - Integration Testing: testing/integration.md
+    - E2E Testing: testing/e2e.md
+  - Contributing:
+    - Development Guide: contributing/development.md
+    - Code Standards: contributing/standards.md
+    - Pull Request Process: contributing/pull-requests.md

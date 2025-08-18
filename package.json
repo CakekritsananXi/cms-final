@@ -1,0 +1,58 @@
+{
+  "name": "social-media-dashboard",
+  "version": "1.0.0",
+  "description": "Comprehensive social media management dashboard with testing and DevOps infrastructure",
+  "main": "index.js",
+  "scripts": {
+    "start": "node start.js",
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "cd backend/api && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build": "npm run build:frontend && npm run build:backend",
+    "build:frontend": "cd frontend && npm run build",
+    "build:backend": "cd backend/api && npm run build",
+    "test": "npm run test:frontend && npm run test:backend",
+    "test:frontend": "cd frontend && npm run test",
+    "test:backend": "cd backend/api && npm run test",
+    "test:e2e": "cd frontend && npm run test:e2e",
+    "test:coverage": "npm run test:frontend -- --coverage && npm run test:backend -- --coverage",
+    "lint": "npm run lint:frontend && npm run lint:backend",
+    "lint:frontend": "cd frontend && npm run lint",
+    "lint:backend": "cd backend/api && npm run lint",
+    "lint:fix": "npm run lint:frontend -- --fix && npm run lint:backend -- --fix",
+    "docs:build": "npm run docs:api && npm run docs:components",
+    "docs:api": "cd backend/api && npm run docs:generate",
+    "docs:components": "cd frontend && npm run storybook:build",
+    "docs:serve": "concurrently \"npm run docs:api:serve\" \"npm run docs:components:serve\"",
+    "docker:build": "docker build -t social-media-dashboard .",
+    "docker:run": "docker run -p 3000:3000 -p 5000:5000 social-media-dashboard",
+    "k8s:deploy": "kubectl apply -f k8s/",
+    "prepare": "husky install"
+  },
+  "dependencies": {
+    "concurrently": "^8.2.2",
+    "dotenv": "^16.3.1"
+  },
+  "devDependencies": {
+    "husky": "^8.0.3",
+    "lint-staged": "^15.2.0"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml}": [
+      "prettier --write"
+    ]
+  },
+  "keywords": [
+    "social-media",
+    "dashboard",
+    "content-management",
+    "analytics",
+    "collaboration"
+  ],
+  "author": "Social Media Dashboard Team",
+  "license": "MIT"
+}
