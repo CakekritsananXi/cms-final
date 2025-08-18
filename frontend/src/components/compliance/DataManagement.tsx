@@ -522,3 +522,310 @@ const DataManagement: React.FC = () => {
 };
 
 export default DataManagement;
+import React, { useState, useEffect } from 'react';
+import { useToast } from '../../hooks/useToast';
+
+interface UserDataExport {
+  success: boolean;
+  data?: any;
+  format: string;
+  exportId: string;
+}
+
+interface ConsentStatus {
+  hasConsent: boolean;
+  consentDate: Date;
+  categories: {
+    [key: string]: {
+      required: boolean;
+      duration: string;
+    };
+  };
+}
+
+const DataManagement: React.FC = () => {
+  const [consentStatus, setConsentStatus] = useState<ConsentStatus | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [exportFormat, setExportFormat] = useState('JSON');
+  const { showToast } = useToast();
+
+  useEffect(() => {
+    fetchConsentStatus();
+  }, []);
+
+  const fetchConsentStatus = async () => {
+    try {
+      const response = await fetch('/api/gdpr/consent/status', {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        }
+      });
+
+      if (response.ok) {
+        const status = await response.json();
+        setConsentStatus(status);
+      }
+    } catch (error) {
+      console.error('Error fetching consent status:', error);
+    }
+  };
+
+  const exportData = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch('/api/gdpr/data/export', {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        }
+      });
+
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `user_data_export_${new Date().toISOString().split('T')[0]}.json`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.URL.revokeObjectURL(url);
+        
+        showToast('Data exported successfully', 'success');
+      } else {
+        throw new Error('Export failed');
+      }
+    } catch (error) {
+      console.error('Error exporting data:', error);
+      showToast('Failed to export data', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const portData = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch(`/api/gdpr/data/port?format=${exportFormat}`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        }
+      });
+
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        
+        const extension = exportFormat.toLowerCase();
+        link.download = `portable_data_${new Date().toISOString().split('T')[0]}.${extension}`;
+        
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.URL.revokeObjectURL(url);
+        
+        showToast('Data ported successfully', 'success');
+      } else {
+        throw new Error('Port failed');
+      }
+    } catch (error) {
+      console.error('Error porting data:', error);
+      showToast('Failed to port data', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const deleteAccount = async () => {
+    const confirmed = window.confirm(
+      'Are you sure you want to delete your account? This action cannot be undone and will remove all your data.'
+    );
+
+    if (!confirmed) return;
+
+    const retainLegal = window.confirm(
+      'Do you want us to retain data required for legal compliance? (Some data may be kept for legal, regulatory, or security purposes)'
+    );
+
+    setLoading(true);
+    try {
+      const response = await fetch('/api/gdpr/data/erase', {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        },
+        body: JSON.stringify({ retainLegal })
+      });
+
+      if (response.ok) {
+        showToast('Account deletion initiated', 'success');
+        // Redirect to logout or account deletion confirmation page
+        setTimeout(() => {
+          localStorage.removeItem('authToken');
+          window.location.href = '/';
+        }, 3000);
+      } else {
+        throw new Error('Deletion failed');
+      }
+    } catch (error) {
+      console.error('Error deleting account:', error);
+      showToast('Failed to delete account', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const withdrawConsent = async () => {
+    const confirmed = window.confirm(
+      'Are you sure you want to withdraw your consent? This will limit functionality and may initiate data deletion.'
+    );
+
+    if (!confirmed) return;
+
+    setLoading(true);
+    try {
+      const response = await fetch('/api/gdpr/consent/withdraw', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        }
+      });
+
+      if (response.ok) {
+        showToast('Consent withdrawn successfully', 'success');
+        fetchConsentStatus();
+      } else {
+        throw new Error('Withdrawal failed');
+      }
+    } catch (error) {
+      console.error('Error withdrawing consent:', error);
+      showToast('Failed to withdraw consent', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto p-6 space-y-8">
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        <h2 className="text-2xl font-bold text-gray-900 mb-6">Data Management & Privacy</h2>
+        
+        {/* Consent Status */}
+        {consentStatus && (
+          <div className="mb-8 p-4 bg-blue-50 rounded-lg">
+            <h3 className="text-lg font-semibold text-blue-900 mb-2">Current Consent Status</h3>
+            <p className="text-blue-700 mb-2">
+              Consent given on: {new Date(consentStatus.consentDate).toLocaleDateString()}
+            </p>
+            <div className="space-y-1">
+              {Object.entries(consentStatus.categories).map(([category, details]) => (
+                <div key={category} className="text-sm text-blue-600">
+                  {category}: {details.required ? 'Required' : 'Enabled'} 
+                  <span className="text-blue-500 ml-2">({details.duration})</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Data Export Section */}
+        <div className="space-y-6">
+          <div className="border-b border-gray-200 pb-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-3">Export Your Data</h3>
+            <p className="text-gray-600 mb-4">
+              Download a copy of all your personal data stored in our system.
+            </p>
+            <button
+              onClick={exportData}
+              disabled={loading}
+              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loading ? (
+                <>
+                  <div className="animate-spin -ml-1 mr-3 h-4 w-4 border-2 border-white border-t-transparent rounded-full"></div>
+                  Exporting...
+                </>
+              ) : (
+                'Export Data'
+              )}
+            </button>
+          </div>
+
+          {/* Data Portability Section */}
+          <div className="border-b border-gray-200 pb-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-3">Data Portability</h3>
+            <p className="text-gray-600 mb-4">
+              Download your data in a portable format that you can use with other services.
+            </p>
+            <div className="flex items-center space-x-4">
+              <select
+                value={exportFormat}
+                onChange={(e) => setExportFormat(e.target.value)}
+                className="block w-32 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+              >
+                <option value="JSON">JSON</option>
+                <option value="CSV">CSV</option>
+                <option value="XML">XML</option>
+              </select>
+              <button
+                onClick={portData}
+                disabled={loading}
+                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {loading ? (
+                  <>
+                    <div className="animate-spin -ml-1 mr-3 h-4 w-4 border-2 border-white border-t-transparent rounded-full"></div>
+                    Processing...
+                  </>
+                ) : (
+                  'Download Portable Data'
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Consent Management Section */}
+          <div className="border-b border-gray-200 pb-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-3">Consent Management</h3>
+            <p className="text-gray-600 mb-4">
+              Withdraw your consent for data processing. This may limit functionality.
+            </p>
+            <button
+              onClick={withdrawConsent}
+              disabled={loading}
+              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-yellow-600 hover:bg-yellow-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Withdraw Consent
+            </button>
+          </div>
+
+          {/* Account Deletion Section */}
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+            <h3 className="text-lg font-semibold text-red-900 mb-3">Delete Account</h3>
+            <p className="text-red-700 mb-4">
+              Permanently delete your account and all associated data. This action cannot be undone.
+            </p>
+            <button
+              onClick={deleteAccount}
+              disabled={loading}
+              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loading ? (
+                <>
+                  <div className="animate-spin -ml-1 mr-3 h-4 w-4 border-2 border-white border-t-transparent rounded-full"></div>
+                  Deleting...
+                </>
+              ) : (
+                'Delete Account'
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default DataManagement;

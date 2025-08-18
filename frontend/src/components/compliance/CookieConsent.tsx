@@ -465,3 +465,262 @@ const CookieConsent: React.FC = () => {
 };
 
 export default CookieConsent;
+import React, { useState, useEffect } from 'react';
+
+interface CookieConsentProps {
+  onConsentChange?: (consent: CookieConsent) => void;
+}
+
+interface CookieConsent {
+  necessary: boolean;
+  analytics: boolean;
+  marketing: boolean;
+  functional: boolean;
+}
+
+const CookieConsent: React.FC<CookieConsentProps> = ({ onConsentChange }) => {
+  const [showBanner, setShowBanner] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
+  const [consent, setConsent] = useState<CookieConsent>({
+    necessary: true, // Always required
+    analytics: false,
+    marketing: false,
+    functional: false
+  });
+
+  useEffect(() => {
+    // Check if user has already given consent
+    const existingConsent = localStorage.getItem('cookieConsent');
+    if (!existingConsent) {
+      setShowBanner(true);
+    } else {
+      try {
+        const parsed = JSON.parse(existingConsent);
+        setConsent(parsed);
+      } catch (error) {
+        console.error('Error parsing existing consent:', error);
+        setShowBanner(true);
+      }
+    }
+  }, []);
+
+  const handleConsentChange = (category: keyof CookieConsent, value: boolean) => {
+    if (category === 'necessary') return; // Cannot disable necessary cookies
+    
+    const newConsent = { ...consent, [category]: value };
+    setConsent(newConsent);
+  };
+
+  const saveConsent = async (consentData: CookieConsent) => {
+    try {
+      // Save to localStorage
+      localStorage.setItem('cookieConsent', JSON.stringify(consentData));
+      localStorage.setItem('cookieConsentDate', new Date().toISOString());
+      
+      // Send to backend API
+      const response = await fetch('/api/gdpr/consent/record', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        },
+        body: JSON.stringify({
+          cookies: consentData,
+          dataProcessing: true,
+          marketing: consentData.marketing
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to record consent');
+      }
+
+      setShowBanner(false);
+      onConsentChange?.(consentData);
+    } catch (error) {
+      console.error('Error saving consent:', error);
+    }
+  };
+
+  const acceptAll = () => {
+    const allConsent = {
+      necessary: true,
+      analytics: true,
+      marketing: true,
+      functional: true
+    };
+    saveConsent(allConsent);
+  };
+
+  const acceptNecessary = () => {
+    const necessaryOnly = {
+      necessary: true,
+      analytics: false,
+      marketing: false,
+      functional: false
+    };
+    saveConsent(necessaryOnly);
+  };
+
+  const acceptSelected = () => {
+    saveConsent(consent);
+  };
+
+  if (!showBanner) {
+    return null;
+  }
+
+  return (
+    <div className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 shadow-lg">
+      <div className="max-w-7xl mx-auto p-4">
+        {!showDetails ? (
+          // Simple banner
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="text-sm text-gray-700">
+              <p>
+                We use cookies to enhance your experience and provide personalized content. 
+                <button 
+                  onClick={() => setShowDetails(true)}
+                  className="text-blue-600 hover:text-blue-800 underline ml-1"
+                >
+                  Learn more
+                </button>
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <button
+                onClick={acceptNecessary}
+                className="px-4 py-2 text-sm text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50"
+              >
+                Necessary Only
+              </button>
+              <button
+                onClick={acceptAll}
+                className="px-4 py-2 text-sm text-white bg-blue-600 rounded-md hover:bg-blue-700"
+              >
+                Accept All
+              </button>
+            </div>
+          </div>
+        ) : (
+          // Detailed settings
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-gray-900">Cookie Preferences</h3>
+              <button
+                onClick={() => setShowDetails(false)}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                ×
+              </button>
+            </div>
+            
+            <p className="text-sm text-gray-600">
+              Choose which cookies you want to accept. You can change these settings at any time.
+            </p>
+
+            <div className="space-y-3">
+              {/* Necessary Cookies */}
+              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                <div className="flex-1">
+                  <h4 className="font-medium text-gray-900">Necessary Cookies</h4>
+                  <p className="text-sm text-gray-600">
+                    Required for basic site functionality and security.
+                  </p>
+                </div>
+                <div className="flex items-center">
+                  <input
+                    type="checkbox"
+                    checked={true}
+                    disabled={true}
+                    className="h-4 w-4 text-blue-600 rounded border-gray-300"
+                  />
+                  <span className="ml-2 text-sm text-gray-500">Always Active</span>
+                </div>
+              </div>
+
+              {/* Analytics Cookies */}
+              <div className="flex items-center justify-between p-3 border border-gray-200 rounded-lg">
+                <div className="flex-1">
+                  <h4 className="font-medium text-gray-900">Analytics Cookies</h4>
+                  <p className="text-sm text-gray-600">
+                    Help us understand how you use our site to improve performance.
+                  </p>
+                </div>
+                <label className="flex items-center">
+                  <input
+                    type="checkbox"
+                    checked={consent.analytics}
+                    onChange={(e) => handleConsentChange('analytics', e.target.checked)}
+                    className="h-4 w-4 text-blue-600 rounded border-gray-300"
+                  />
+                </label>
+              </div>
+
+              {/* Marketing Cookies */}
+              <div className="flex items-center justify-between p-3 border border-gray-200 rounded-lg">
+                <div className="flex-1">
+                  <h4 className="font-medium text-gray-900">Marketing Cookies</h4>
+                  <p className="text-sm text-gray-600">
+                    Used to deliver relevant ads and track ad campaign effectiveness.
+                  </p>
+                </div>
+                <label className="flex items-center">
+                  <input
+                    type="checkbox"
+                    checked={consent.marketing}
+                    onChange={(e) => handleConsentChange('marketing', e.target.checked)}
+                    className="h-4 w-4 text-blue-600 rounded border-gray-300"
+                  />
+                </label>
+              </div>
+
+              {/* Functional Cookies */}
+              <div className="flex items-center justify-between p-3 border border-gray-200 rounded-lg">
+                <div className="flex-1">
+                  <h4 className="font-medium text-gray-900">Functional Cookies</h4>
+                  <p className="text-sm text-gray-600">
+                    Enable enhanced functionality and personalization features.
+                  </p>
+                </div>
+                <label className="flex items-center">
+                  <input
+                    type="checkbox"
+                    checked={consent.functional}
+                    onChange={(e) => handleConsentChange('functional', e.target.checked)}
+                    className="h-4 w-4 text-blue-600 rounded border-gray-300"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="flex justify-between pt-4">
+              <div className="flex gap-3">
+                <button
+                  onClick={acceptNecessary}
+                  className="px-4 py-2 text-sm text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50"
+                >
+                  Necessary Only
+                </button>
+                <button
+                  onClick={acceptSelected}
+                  className="px-4 py-2 text-sm text-blue-600 border border-blue-600 rounded-md hover:bg-blue-50"
+                >
+                  Save Preferences
+                </button>
+              </div>
+              <button
+                onClick={acceptAll}
+                className="px-4 py-2 text-sm text-white bg-blue-600 rounded-md hover:bg-blue-700"
+              >
+                Accept All
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default CookieConsent;

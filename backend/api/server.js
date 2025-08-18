@@ -72,6 +72,12 @@ app.use(cors({
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
+// GDPR compliance middleware
+app.use(gdprMiddleware);
+
+// Data encryption middleware for sensitive fields
+app.use(encryptionMiddleware(['email', 'phone', 'address', 'socialTokens']));
+
 // Rate limiting
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
@@ -79,6 +85,10 @@ const limiter = rateLimit({
   message: { error: 'Too many requests, please try again later.' }
 });
 app.use(limiter);
+
+// Import security and compliance middleware
+const { gdprMiddleware } = require('./middleware/gdpr');
+const { encryptionMiddleware } = require('./middleware/encryption');
 
 // Import routes
 const authRoutes = require('./routes/auth.js');
@@ -93,6 +103,7 @@ const workflowRoutes = require('./routes/workflows.js');
 const taskRoutes = require('./routes/tasks.js');
 const goalRoutes = require('./routes/goals.js');
 const notificationRoutes = require('./routes/notifications.js');
+const gdprRoutes = require('./routes/gdpr.js');
 
 // Routes with caching
 app.use('/api/auth', authRoutes);
@@ -107,6 +118,7 @@ app.use('/api/workflows', workflowRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/goals', goalRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/gdpr', gdprRoutes);
 const integrationsRoutes = require('./routes/integrations');
 app.use('/api/integrations', integrationsRoutes);
 
