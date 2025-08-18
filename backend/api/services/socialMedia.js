@@ -189,26 +189,42 @@ class SocialMediaService {
   }
 
   // --- Facebook API Integration ---
+  // Real Facebook API integration
   async publishToFacebook(content, options = {}) {
-    const { accessToken, apiVersion, baseUrl } = this.platforms.facebook;
-    const url = `${baseUrl}/${apiVersion}/me/feed`;
-    const payload = {
-      message: content.text,
-      access_token: accessToken,
-      ...(options.imageUrl && { url: options.imageUrl }),
-      ...(options.link && { link: options.link }),
-      ...(options.scheduledFor && { published_at: new Date(options.scheduledFor).toISOString() })
-    };
+    try {
+      const response = await fetch('https://graph.facebook.com/me/feed', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${options.accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          message: content.text,
+          link: content.link,
+          scheduled_publish_time: content.scheduledTime ? Math.floor(new Date(content.scheduledTime).getTime() / 1000) : undefined,
+          published: !content.scheduledTime
+        })
+      });
 
-    // In a real scenario, use a library like 'axios' for making HTTP requests
-    console.log(`Publishing to Facebook: ${url} with payload:`, payload);
-    // Mock response
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    return {
-      postId: `fb_${Date.now()}`,
-      url: `https://facebook.com/posts/${Date.now()}`,
-      platform: 'facebook'
-    };
+      if (!response.ok) {
+        throw new Error(`Facebook API error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      return {
+        success: true,
+        postId: data.id,
+        platform: 'facebook',
+        url: `https://facebook.com/${data.id}`
+      };
+    } catch (error) {
+      console.error('Facebook posting error:', error);
+      return {
+        success: false,
+        error: error.message,
+        platform: 'facebook'
+      };
+    }
   }
 
   // --- Twitter API Integration ---

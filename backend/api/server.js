@@ -4,6 +4,7 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const { Pool } = require('pg');
 const http = require('http');
+const socketIo = require('socket.io');
 const WebSocketService = require('./services/websocket');
 
 // Performance optimization imports
@@ -185,7 +186,29 @@ app.use('*', (req, res) => {
 
 // Create HTTP server and initialize WebSocket
 const server = http.createServer(app);
-const wsService = new WebSocketService(server);
+const io = socketIo(server, {
+  cors: {
+    origin: process.env.FRONTEND_URL,
+    methods: ["GET", "POST"]
+  }
+});
+
+// WebSocket connection handling
+io.on('connection', (socket) => {
+  console.log('User connected:', socket.id);
+
+  socket.on('join-room', (roomId) => {
+    socket.join(roomId);
+  });
+
+  socket.on('content-update', (data) => {
+    socket.to(data.roomId).emit('content-updated', data);
+  });
+
+  socket.on('disconnect', () => {
+    console.log('User disconnected:', socket.id);
+  });
+});
 
 // Make WebSocket service available to routes
 app.locals.wsService = wsService;

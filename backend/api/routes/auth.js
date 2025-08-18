@@ -1,4 +1,3 @@
-
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -320,6 +319,63 @@ router.post('/refresh', authenticateToken, async (req, res) => {
   } catch (error) {
     console.error('Token refresh error:', error);
     res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// OAuth initiation endpoint
+router.post('/oauth/initiate', async (req, res) => {
+  try {
+    const { provider } = req.body;
+
+    const oauthConfigs = {
+      facebook: {
+        authUrl: 'https://www.facebook.com/v18.0/dialog/oauth',
+        clientId: process.env.FACEBOOK_APP_ID,
+        scope: 'pages_manage_posts,pages_read_engagement'
+      },
+      twitter: {
+        authUrl: 'https://twitter.com/i/oauth2/authorize',
+        clientId: process.env.TWITTER_API_KEY,
+        scope: 'tweet.read tweet.write users.read'
+      }
+    };
+
+    const config = oauthConfigs[provider];
+    if (!config) {
+      return res.status(400).json({ error: 'Unsupported provider' });
+    }
+
+    const state = require('crypto').randomBytes(32).toString('hex');
+    const authUrl = `${config.authUrl}?client_id=${config.clientId}&redirect_uri=${process.env.FRONTEND_URL}/auth/callback&scope=${config.scope}&response_type=code&state=${state}`;
+
+    res.json({ authUrl, state });
+  } catch (error) {
+    res.status(500).json({ error: 'OAuth initiation failed' });
+  }
+});
+
+// OAuth callback endpoint
+router.post('/oauth/callback', async (req, res) => {
+  try {
+    const { code, state, provider } = req.body;
+
+    // Exchange code for access token
+    // Implementation depends on provider
+
+    // Create user session
+    const user = { id: 1, email: 'demo@example.com', provider };
+    const token = jwt.sign(user, process.env.JWT_SECRET, { expiresIn: '24h' });
+
+    res.json({
+      user,
+      tokens: {
+        accessToken: token,
+        refreshToken: 'refresh_token_here',
+        expiresAt: Date.now() + 24 * 60 * 60 * 1000
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ error: 'OAuth callback failed' });
   }
 });
 

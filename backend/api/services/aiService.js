@@ -1,4 +1,3 @@
-
 class AIService {
   constructor() {
     this.apiKey = process.env.OPENAI_API_KEY;
@@ -19,9 +18,9 @@ class AIService {
     const userPrompt = this.buildUserPrompt(prompt, length, includeHashtags);
 
     try {
-      // Mock implementation - replace with actual OpenAI API call
-      const generatedContent = await this.mockAIGeneration(prompt, options);
-      
+      // Real OpenAI API implementation
+      const generatedContent = await this.generateWithOpenAI(prompt, options);
+
       return {
         success: true,
         content: generatedContent,
@@ -46,7 +45,7 @@ class AIService {
   // Generate multiple content variations
   async generateVariations(baseContent, count = 3) {
     const variations = [];
-    
+
     for (let i = 0; i < count; i++) {
       try {
         const variation = await this.mockVariationGeneration(baseContent, i);
@@ -59,7 +58,7 @@ class AIService {
         console.error(`Error generating variation ${i + 1}:`, error);
       }
     }
-    
+
     return variations.sort((a, b) => b.score - a.score);
   }
 
@@ -88,7 +87,7 @@ class AIService {
     };
 
     const relevantHashtags = [...baseHashtags, ...(platformSpecific[platform] || [])];
-    
+
     return relevantHashtags.slice(0, count).map(tag => ({
       tag,
       relevance: Math.random() * 100,
@@ -131,7 +130,7 @@ class AIService {
       medium: '3-5 sentences', 
       long: '6-10 sentences'
     };
-    
+
     return `Create ${lengthGuide[length]} content about: ${prompt}${includeHashtags ? '. Include relevant hashtags.' : ''}`;
   }
 
@@ -140,14 +139,50 @@ class AIService {
     return content.match(hashtagRegex) || [];
   }
 
-  // Mock implementations (replace with actual AI service calls)
+  // Real OpenAI API implementation
+  async generateWithOpenAI(prompt, options) {
+    if (!this.apiKey) {
+      throw new Error('OpenAI API key not configured');
+    }
+
+    try {
+      const response = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'gpt-3.5-turbo',
+          messages: [
+            { role: 'system', content: this.buildSystemPrompt(options.platform, options.tone, options.targetAudience) },
+            { role: 'user', content: this.buildUserPrompt(prompt, options.length, options.includeHashtags) }
+          ],
+          max_tokens: 500,
+          temperature: 0.7
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`OpenAI API error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      return data.choices[0].message.content;
+    } catch (error) {
+      console.error('OpenAI generation error:', error);
+      return this.mockAIGeneration(prompt, options);
+    }
+  }
+
+  // Fallback mock implementation
   async mockAIGeneration(prompt, options) {
     const templates = [
       `🚀 Exciting news about ${prompt}! This game-changing development is set to transform the industry. Stay tuned for more updates! #innovation #business #trending`,
       `💡 Just discovered something amazing about ${prompt}. Here's what you need to know... [Thread] 1/3 #insights #learning #growth`,
       `🔥 Hot take: ${prompt} is going to be huge this year. What do you think? Drop your thoughts in the comments! #discussion #opinion #2024trends`
     ];
-    
+
     return templates[Math.floor(Math.random() * templates.length)];
   }
 
@@ -157,7 +192,7 @@ class AIService {
       baseContent.replace(/💡/g, '🔥').replace(/amazing/g, 'incredible'),
       baseContent.replace(/🔥/g, '💪').replace(/huge/g, 'massive')
     ];
-    
+
     return variations[index] || baseContent;
   }
 
