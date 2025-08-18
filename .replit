@@ -44,7 +44,7 @@ args = "cd backend/api && npm install"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd backend/api && node scripts/init-db.js"
+args = "cd backend/api && node scripts/init-db.js || echo \"Database init failed, continuing...\""
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"

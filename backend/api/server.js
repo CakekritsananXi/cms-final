@@ -210,7 +210,8 @@ io.on('connection', (socket) => {
   });
 });
 
-// Make WebSocket service available to routes
+// Initialize WebSocket service
+const wsService = new WebSocketService(io);
 app.locals.wsService = wsService;
 
 // Start memory monitoring
