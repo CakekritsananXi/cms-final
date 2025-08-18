@@ -411,3 +411,80 @@ CREATE INDEX IF NOT EXISTS idx_notification_history_sent_at ON notification_hist
 -- Create sample data (optional)
 -- INSERT INTO users (username, email, password_hash) VALUES ('demo', 'demo@example.com', 'hashed_password');
 -- INSERT INTO content_pillars (name, description, color, user_id) VALUES ('Education', 'Educational content', '#3B82F6', 1);
+-- Users table
+CREATE TABLE IF NOT EXISTS users (
+    id SERIAL PRIMARY KEY,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    first_name VARCHAR(100) NOT NULL,
+    last_name VARCHAR(100) NOT NULL,
+    role_id INTEGER REFERENCES user_roles(id),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- User roles table
+CREATE TABLE IF NOT EXISTS user_roles (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(50) UNIQUE NOT NULL,
+    permissions JSONB NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Content table
+CREATE TABLE IF NOT EXISTS content (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id),
+    title VARCHAR(255) NOT NULL,
+    content_text TEXT,
+    platform VARCHAR(50) NOT NULL,
+    status VARCHAR(20) DEFAULT 'draft',
+    scheduled_at TIMESTAMP,
+    published_at TIMESTAMP,
+    content_pillar_id INTEGER REFERENCES content_pillars(id),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Content pillars table
+CREATE TABLE IF NOT EXISTS content_pillars (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) UNIQUE NOT NULL,
+    description TEXT,
+    color VARCHAR(7) NOT NULL,
+    target_percentage INTEGER DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Analytics table
+CREATE TABLE IF NOT EXISTS analytics (
+    id SERIAL PRIMARY KEY,
+    content_id INTEGER REFERENCES content(id),
+    platform VARCHAR(50) NOT NULL,
+    impressions INTEGER DEFAULT 0,
+    engagement INTEGER DEFAULT 0,
+    clicks INTEGER DEFAULT 0,
+    shares INTEGER DEFAULT 0,
+    date_recorded DATE NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Calendar events table
+CREATE TABLE IF NOT EXISTS calendar_events (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id),
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    start_time TIMESTAMP NOT NULL,
+    end_time TIMESTAMP NOT NULL,
+    event_type VARCHAR(50) DEFAULT 'content',
+    content_id INTEGER REFERENCES content(id),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Create indexes for performance
+CREATE INDEX IF NOT EXISTS idx_content_user_id ON content(user_id);
+CREATE INDEX IF NOT EXISTS idx_content_scheduled_at ON content(scheduled_at);
+CREATE INDEX IF NOT EXISTS idx_analytics_content_id ON analytics(content_id);
+CREATE INDEX IF NOT EXISTS idx_calendar_user_id ON calendar_events(user_id);
+CREATE INDEX IF NOT EXISTS idx_calendar_start_time ON calendar_events(start_time);
