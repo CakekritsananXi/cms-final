@@ -28,10 +28,10 @@
     "react-dnd": "^16.0.1",
     "react-dnd-html5-backend": "^16.0.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^7.7.0"
+    "react-router-dom": "^7.13.1"
   },
   "devDependencies": {
-    "@playwright/test": "^1.40.1",
+    "@playwright/test": "^1.58.2",
     "@storybook/addon-essentials": "^7.6.6",
     "@storybook/addon-interactions": "^7.6.6",
     "@storybook/addon-links": "^7.6.6",
@@ -55,9 +55,9 @@
     "eslint-plugin-storybook": "^0.6.15",
     "jsdom": "^23.0.1",
     "prettier": "^3.1.1",
-    "storybook": "^7.6.6",
+    "storybook": "^10.2.13",
     "typescript": "^5.2.2",
-    "vite": "^5.0.8",
+    "vite": "^5.4.21",
     "vitest": "^1.0.4"
   }
 }
